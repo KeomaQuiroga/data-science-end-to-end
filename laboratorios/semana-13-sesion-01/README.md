@@ -12,15 +12,28 @@ Nada nuevo que instalar. El registro de modelos es parte del mismo servidor de M
 
 ## Antes de empezar
 
-A partir de la lectura previa:
+**A partir de la lectura previa:**
 
 **Según el artículo, ¿qué es la gobernanza de modelos, y qué componentes la forman?**
 
-_(tu respuesta)_
+Proceso integral de establecer, aplicar y mantener controles sobre los modelos.
+- **Desarrollo y documentación:** Objetivo, datos, supuestos y entrenamiento.
+- **Inventario de modelos:** Registro central de los modelos.
+- **Validación y back-testing:** Pruebas independientes, sensibilidad, sesgo, sobreajuste y robustez.
+- **Despliegue y monitoreo:** Observabilidad, métricas y detección de drift.
+- **Roles y responsabilidades:** Funciones y comunicación.
 
 **El artículo pide un inventario central de modelos. ¿Qué datos tendría que tener ese inventario sobre cada modelo, y para qué los necesita alguien que no lo entrenó?**
 
-_(tu respuesta)_
+- Propósito y caso de uso
+- Propiedad
+- Metodología
+- Ciclo de vida
+
+Los necesita para: 
+- Evaluar riesgos, verificar operabilidad y cumplir normas.
+- Saber quien responde por los fallos y/o retirada del modelo.
+- Entender rápido que hace el modelo y en que fase está sin depender del autor original.
 
 ## Pregunta de apertura
 
@@ -43,23 +56,31 @@ pytest -v
 
 **Respuesta 1 (antes de los TODO):** `registrar_modelo.py` dice `Version None`, `versiones.py` no imprime nada y `promover.py` termina con un error. ¿Qué dice el error, y qué te dice sobre lo que hay en el registro?
 
-_(tu respuesta)_
+El error es `RESOURCE_DOES_NOT_EXIST`, el registro está vacío y no existe modelo `tarifa-taxis`, por lo tanto no hay una versión a la que ponerle alías. 
 
 **Respuesta 2 (TODO 1):** registra dos versiones, una con 64 neuronas y otra con 8. Antes de correr `versiones.py`, ¿cuántas versiones esperas ver, y qué pasó con la primera cuando registraste la segunda?
 
-_(tu respuesta)_
+Espero ver 2 versiones, y salieron:
+```
+Version 1: red de 64 neuronas, MAE 1.1695, alias: -
+Version 2: red de 8 neuronas, MAE 1.1877, alias: -
+```
+Ambas versiones tienen su número de neurones, su número y su MAE, pero ninguna tiene un alias definido. Esto es porque las registramos, aún no las ponemos en producción.
 
-**Respuesta 3 (TODO 2 y 3):** pon `produccion` en la versión 2 y levanta el servicio (`uvicorn servicio:app --port 8000`). ¿Qué versión dice `/salud`? Ahora mueve el alias a la versión 1 sin reiniciar uvicorn: ¿qué versión responde el servicio? ¿Y después de reiniciarlo?
+**Respuesta 3 (TODO 2 y 3): Pon `produccion` en la versión 2 y levanta el servicio (`uvicorn servicio:app --port 8000`). ¿Qué versión dice `/salud`? Ahora mueve el alias a la versión 1 sin reiniciar uvicorn: ¿qué versión responde el servicio? ¿Y después de reiniciarlo?**
 
-_(tu respuesta)_
+Salud dice `{"estado":"ok","modelo_cargado":true,"version_modelo":"2"}`. Al poner sin reiniciar responde lo mismo, con la misma tarifa. El servicio busca el alias en lugar del nombre, lo hace una vez. Tras reuniciar responde con `{"estado":"ok","modelo_cargado":true,"version_modelo":"1"}`. 
 
-**Respuesta 4 (TODO 4):** las pruebas usan un modelo de prueba y una versión inventada, `"7"`, sin servidor de MLflow. ¿Qué prueba falla antes del `TODO 4`, y qué comprueba que el `/salud` no comprobaba?
+**Respuesta 4 (TODO 4): Las pruebas usan un modelo de prueba y una versión inventada, `"7"`, sin servidor de MLflow. ¿Qué prueba falla antes del `TODO 4`, y qué comprueba que el `/salud` no comprobaba?**
 
-_(tu respuesta)_
+Falla `test_cada_predcicion_dice_que_version()`, `/salud` solo dice versión cargada en el proceso (aún pasa la prueba). La otra prueba comprueba que cada predicción lleve la versión que la calculó. 
 
 **Lo que respondió el servicio:**
 
-_(anota la tarifa del viaje de Midtown al aeropuerto con la versión 2 y con la versión 1, y qué dijo `version_modelo` en cada caso)_
+```
+{"tarifa_estimada":70.07,"version_modelo":"1"}
+{"tarifa_estimada":69.98,"version_modelo":"2"}
+```
 
 ## Durante el ConcepTest
 
@@ -77,23 +98,32 @@ _(tu respuesta)_
 
 ## Ejercicio 2: el ciclo de vida del modelo de fraude
 
-Solo o en pareja. Carpeta: [`starter/ejercicio2/`](./starter/ejercicio2/). El equipo de fraude entrena modelos candidatos cada tanto, y quiere una regla: una versión llega a `produccion` solo si detecta más fraudes (mayor recall al umbral de 0.10) que la que está ahí. [`ciclo_fraude.py`](./starter/ejercicio2/ciclo_fraude.py) entrena tres candidatos, registra cada uno y decide si lo promueve. Los pasos 1 a 3 tienen `TODO`: registrar una versión con sus métricas, leer la métrica de una versión y averiguar qué versión está en producción. Los pasos 4 (decidir y mover el alias) y 5 (etiquetar la versión con el resultado) solo tienen un comentario. Resuelve y corre `python comprobar.py` hasta que los cinco pasos digan `OK`; después, `python ciclo_fraude.py`.
+**Solo o en pareja. Carpeta:** [`starter/ejercicio2/`](./starter/ejercicio2/). El equipo de fraude entrena modelos candidatos cada tanto, y quiere una regla: una versión llega a `produccion` solo si detecta más fraudes (mayor recall al umbral de 0.10) que la que está ahí. [`ciclo_fraude.py`](./starter/ejercicio2/ciclo_fraude.py) entrena tres candidatos, registra cada uno y decide si lo promueve. Los pasos 1 a 3 tienen `TODO`: registrar una versión con sus métricas, leer la métrica de una versión y averiguar qué versión está en producción. Los pasos 4 (decidir y mover el alias) y 5 (etiquetar la versión con el resultado) solo tienen un comentario. Resuelve y corre `python comprobar.py` hasta que los cinco pasos digan `OK`; después, `python ciclo_fraude.py`.
 
-**Respuesta 1:** ¿qué versión quedó en producción, y por qué no la última que se registró?
+**Respuesta 1: ¿Qué versión quedó en producción, y por qué no la última que se registró?**
 
-_(tu respuesta)_
+Quedaron 3 versiones:
 
-**Respuesta 2:** la regresión logística muy regularizada tiene la mayor precisión de las tres. ¿Por qué la regla la rechazó? ¿Qué tendría que cambiar en la regla si la empresa decide que las falsas alarmas cuestan más que los fraudes no detectados?
+| **Version** | **Modelo**           | **Recall** | **Precision** | **Promovida** |
+|-------------|----------------------|------------|---------------|---------------|
+| 1           | logistic             | 0.644      | 0.304         | Falso         |
+| 2           | gradient-boosting    | 0.661      | 0.429         | Falso         |
+| 3           | regularized logistic | 0.102      | 0.667         | Falso         |
 
-_(tu respuesta)_
+**Respuesta 2: la regresión logística muy regularizada tiene la mayor precisión de las tres. ¿Por qué la regla la rechazó? ¿Qué tendría que cambiar en la regla si la empresa decide que las falsas alarmas cuestan más que los fraudes no detectados?**
+ 
+ La regla mira el recall, la precisión no entra en la decisión de elección. Muy pocos pagos superan el umbral de 0.10. Si las falsas alarmas cuestan más que los fraudes no detectados, habría que cambiar la regla:
+ - **Métrica:** Comparar con precisión o el mejor costo esperado.
+ - **Recall:** Se necesita un recall mínimo o que el costo baje.
+ - **Umbral:** El umbral 0.10 para detectar varios fraudes, si las falsas alarmas pesan hay que subirlo.
 
-**Respuesta 3:** abre el modelo `fraude-pagos` en la interfaz de MLflow (puerto 5050, pestaña **Models**). Si dentro de un mes alguien pregunta por qué la versión 3 nunca llegó a producción, ¿dónde está la respuesta?
+**Respuesta 3: Abre el modelo `fraude-pagos` en la interfaz de MLflow (puerto 5050, pestaña **Models**). Si dentro de un mes alguien pregunta por qué la versión 3 nunca llegó a producción, ¿dónde está la respuesta?**
 
-_(tu respuesta)_
+Está en `Models/fraude-pagos/Version 2/Soruce Run/Overview`, tiene un recall de 0.101 y una precision de 0.666, perdió contra 0.661.
 
-**Si terminas antes:** vuelve a correr `python ciclo_fraude.py`. ¿Cuántas versiones hay ahora, y cuál está en producción? ¿Es lo que esperabas?
+**Si terminas antes: Vuelve a correr `python ciclo_fraude.py`. ¿Cuántas versiones hay ahora, y cuál está en producción? ¿Es lo que esperabas?**
 
-_(tu respuesta)_
+Ahora hay 6 versiones del modelo, pero solo version 5 en producción (equivalente a la antigua versión 2).
 
 ## Ejercicio 3: el registro de tu proyecto
 
