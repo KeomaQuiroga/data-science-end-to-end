@@ -16,11 +16,16 @@ A partir de la lectura previa:
 
 **Según el artículo, ¿por qué no alcanza con vigilar la salud y el volumen de peticiones del servicio? ¿Qué hay que medir además?**
 
-_(tu respuesta)_
+Un modelo puede estar sano, pero perder precisión en sus predicciones. Hay que medir:
+- **Evaluación directa**: Comparar predicciones contra el ground truth real.
+- **Métricas proxy:** Cambios en los datos (data drift) y en las predicciones (prediction drift).
+- **Pipeline de datos:** Errores, valores faltantes o cambios inesperados.
 
 **El artículo dice que la verdad (ground truth) a veces llega con demora, o no llega. ¿Qué propone medir mientras tanto?**
 
-_(tu respuesta)_
+- **Data drift:** Que tanto cambian los datos de entrada con respecto al entrenamiento.
+- **Prediction drift:** Si cambia la distribución de la salida del modelo.
+- **Datos de entrada:** Fallos o cambios en el pipeline.
 
 ## Pregunta de apertura
 
@@ -30,7 +35,7 @@ _(tu respuesta)_
 
 ## Ejercicio 1: la tarifa, instrumentada
 
-Carpeta: [`starter/ejercicio1/`](./starter/ejercicio1/). Es el servicio de la tarifa con la versión 1 del modelo (la red de 64 neuronas), ahora con dos agregados. Un middleware (una función que corre alrededor de cada petición) mide cuánto tarda cada predicción y con qué código responde; `/metricas` resume esas mediciones. Y cada predicción queda guardada en `predicciones.jsonl`, con un identificador que la app guarda junto al viaje. [`simular_noviembre.py`](./starter/ejercicio1/simular_noviembre.py) manda al servicio los 1156 viajes de noviembre y escribe `cobros.csv`, lo que el sistema de cobros anotó al terminar cada viaje: el identificador de la predicción y la tarifa cobrada (no lo modifiques). [`desempeno.py`](./starter/ejercicio1/desempeno.py) une las dos cosas y calcula el error por semana. Los 4 `TODO`: medir la latencia, resumir las métricas, guardar cada predicción y calcular el error por semana.
+**Carpeta:** [`starter/ejercicio1/`](./starter/ejercicio1/). Es el servicio de la tarifa con la versión 1 del modelo (la red de 64 neuronas), ahora con dos agregados. Un middleware (una función que corre alrededor de cada petición) mide cuánto tarda cada predicción y con qué código responde; `/metricas` resume esas mediciones. Y cada predicción queda guardada en `predicciones.jsonl`, con un identificador que la app guarda junto al viaje. [`simular_noviembre.py`](./starter/ejercicio1/simular_noviembre.py) manda al servicio los 1156 viajes de noviembre y escribe `cobros.csv`, lo que el sistema de cobros anotó al terminar cada viaje: el identificador de la predicción y la tarifa cobrada (no lo modifiques). [`desempeno.py`](./starter/ejercicio1/desempeno.py) une las dos cosas y calcula el error por semana. Los 4 `TODO`: medir la latencia, resumir las métricas, guardar cada predicción y calcular el error por semana.
 
 Desde la carpeta del ejercicio, corre todo una vez antes de tocar nada:
 
@@ -41,25 +46,34 @@ python desempeno.py
 pytest -v
 ```
 
-**Respuesta 1 (antes de los TODO):** los 1156 viajes recibieron su tarifa. ¿Qué dicen `/metricas` y `desempeno.py`? ¿Qué podrías afirmar sobre el servicio en noviembre?
+**Respuesta 1 (antes de los TODO: Los 1156 viajes recibieron su tarifa. ¿Qué dicen `/metricas` y `desempeno.py`? ¿Qué podrías afirmar sobre el servicio en noviembre?**
 
-_(tu respuesta)_
+Métricas devuelve vacío `Metricas del sistema: {}` y desempeño termina sin predicciones `No hay predicciones.jsonl: el servicio no esta guardando sus predicciones.`. Se puede afirmar que el servicio devolvió una tarifa por viaje, pero no sabes cuanto tardó ni cuanto falló.
 
-**Respuesta 2 (TODO 1 y 2):** antes de correr la simulación, ¿qué latencia p95 esperas, y cuántos errores de validación? ¿Esperas que la latencia cambie entre la primera y la última semana del mes?
+**Respuesta 2 (TODO 1 y 2): Antes de correr la simulación, ¿qué latencia p95 esperas, y cuántos errores de validación? ¿Esperas que la latencia cambie entre la primera y la última semana del mes?**
 
-_(tu respuesta)_
+Se esperaba 3 errores y una latencia apróximada 10ms a 20ms en todas las semanas. Si se obtuvieron 3 errores y la latencia es de 13.18ms. 
 
-**Respuesta 3 (TODO 3):** el servicio devuelve `id_prediccion` y lo guarda en el registro. ¿Para qué lo necesita el sistema de cobros? ¿Qué pasaría si solo se guardaran la fecha y la tarifa estimada?
+**Respuesta 3 (TODO 3): El servicio devuelve `id_prediccion` y lo guarda en el registro. ¿Para qué lo necesita el sistema de cobros? ¿Qué pasaría si solo se guardaran la fecha y la tarifa estimada?**
 
-_(tu respuesta)_
+Con solo fecha y tarifa la unión sería ambigua, un viaje hecho el mismo día y se pierde. Tampoco se sabe que versión del modelo lo hizo. Con `id_prediccion` se sabe cuando fue y por cual modelo con más precisión.
 
-**Respuesta 4 (TODO 4):** el MAE en prueba de la versión 1 fue 1.17. Antes de correr `desempeno.py`, ¿qué esperas para cada semana de noviembre?
+**Respuesta 4 (TODO 4): El MAE en prueba de la versión 1 fue 1.17. Antes de correr `desempeno.py`, ¿qué esperas para cada semana de noviembre?**
 
-_(tu respuesta)_
+Se espera un MAE relativamente bajo en todas las semanas.
+
+| **Semana** | **Viajes** | **MAE** | **Veces** |
+|------------|------------|---------|-----------|
+| 2026-11-02 | 291        | 1.18    | 1.01      |
+| 2026-11-09 | 318        | 1.34    | 1.15      |
+| 2026-11-16 | 308        | 4.29    | 3.67      |
+| 2026-11-23 | 239        | 4.3     | 3.68      |
 
 **Lo que mostró el monitoreo:**
 
-_(anota la latencia p95, los errores de validación y de servidor, y el MAE de cada semana)_
+- **Latencia:** p50 de 8.36ms y p95 de 14.73ms
+- **Errores:** 3 errores
+- **MAE:** En promedio un MAE 2.77
 
 ## Durante el ConcepTest
 
@@ -77,23 +91,86 @@ _(tu respuesta)_
 
 ## Ejercicio 2: el fraude, cuando la verdad tarda tres semanas
 
-Solo o en pareja. Carpeta: [`starter/ejercicio2/`](./starter/ejercicio2/). El servicio de fraude guardó los 5874 pagos que evaluó en noviembre en [`predicciones_fraude.csv`](./starter/ejercicio2/predicciones_fraude.csv): la probabilidad, si mandó el pago a revisión y cuánto tardó. Un fraude se confirma cuando el titular de la tarjeta reclama el cobro, entre 2 y 21 días después; los confirmados están en [`contracargos.csv`](./starter/ejercicio2/contracargos.csv). Hoy es 14 de diciembre. [`monitoreo_fraude.py`](./starter/ejercicio2/monitoreo_fraude.py) arma el reporte del mes. Los pasos 1 a 3 tienen `TODO`: la latencia p95 por día, la tasa de alertas por semana y los fraudes confirmados hasta hoy. Los pasos 4 (el recall de las semanas cuyos fraudes ya se confirmaron) y 5 (las alertas) solo tienen un comentario. Resuelve y corre `python comprobar.py` hasta que los cinco pasos digan `OK`; después, `python monitoreo_fraude.py`.
+**Solo o en pareja. Carpeta:** [`starter/ejercicio2/`](./starter/ejercicio2/). El servicio de fraude guardó los 5874 pagos que evaluó en noviembre en [`predicciones_fraude.csv`](./starter/ejercicio2/predicciones_fraude.csv): la probabilidad, si mandó el pago a revisión y cuánto tardó. Un fraude se confirma cuando el titular de la tarjeta reclama el cobro, entre 2 y 21 días después; los confirmados están en [`contracargos.csv`](./starter/ejercicio2/contracargos.csv). Hoy es 14 de diciembre. [`monitoreo_fraude.py`](./starter/ejercicio2/monitoreo_fraude.py) arma el reporte del mes. Los pasos 1 a 3 tienen `TODO`: la latencia p95 por día, la tasa de alertas por semana y los fraudes confirmados hasta hoy. Los pasos 4 (el recall de las semanas cuyos fraudes ya se confirmaron) y 5 (las alertas) solo tienen un comentario. Resuelve y corre `python comprobar.py` hasta que los cinco pasos digan `OK`; después, `python monitoreo_fraude.py`.
 
-**Respuesta 1:** el reporte da tres tipos de alerta. ¿Cuáles son de sistema y cuáles de modelo? ¿El día de la latencia alta coincide con alguna semana de recall bajo?
+**Respuesta 1: El reporte da tres tipos de alerta. ¿Cuáles son de sistema y cuáles de modelo? ¿El día de la latencia alta coincide con alguna semana de recall bajo?**
 
-_(tu respuesta)_
+El reporte suelta
+```
+5874 pagos evaluados del 2026-11-02 al 2026-11-29
 
-**Respuesta 2:** la tasa de alertas se puede calcular el mismo día; el recall, tres semanas después. ¿Qué semana mostró primero el problema la tasa de alertas, y cuándo lo confirmó el recall? ¿Por qué la tasa de alertas no alcanza para decir que el modelo empeoró?
+Latencia p95 por dia (ms), los cinco dias mas lentos:
+dia
+2026-11-10    78.2
+2026-11-15     6.5
+2026-11-28     6.3
+2026-11-09     6.3
+2026-11-07     6.3
 
-_(tu respuesta)_
+Tasa de alertas por semana:
+semana
+2026-11-02    0.0706
+2026-11-09    0.0685
+2026-11-16    0.0503
+2026-11-23    0.0456
 
-**Respuesta 3:** ¿por qué el reporte no muestra el recall de la semana del 23 de noviembre, si ya hay fraudes confirmados de esa semana?
+Recall por semana madura, al 2026-12-14:
+            fraudes  detectados  recall
+semana                                 
+2026-11-02       73          56   0.767
+2026-11-09       72          53   0.736
+2026-11-16       76          21   0.276
 
-_(tu respuesta)_
+Alertas:
+- Sistema: 2026-11-10 tuvo latencia p95 de 78.233ms
+- Modelo: 2026-11-16 manda a revision 0.05 de los pagos
+- Modelo: 2026-11-23 manda a revision 0.046 de los pagos
+- Modelo: 2026-11-16 detecto 0.276 de los fraudes
+```
 
-**Si terminas antes:** cambia `HOY` a `"2026-11-30"` y vuelve a correr. ¿Qué semanas tienen recall? ¿Desde qué día el reporte puede mostrar la caída del recall de la semana del 16?
+La latencia es del sistema, la tasa es del modelo de forma indirecta, es decir, mira lo que decide. No coinciden, el 10 de noviembre cae en una semana con un recall normall, la semana del 16 tuvo un recall bajo y latencias normales. El servicio fue lento, pero no se equivoco el modelo.
 
-_(tu respuesta)_
+**Respuesta 2: La tasa de alertas se puede calcular el mismo día; el recall, tres semanas después. ¿Qué semana mostró primero el problema la tasa de alertas, y cuándo lo confirmó el recall? ¿Por qué la tasa de alertas no alcanza para decir que el modelo empeoró?**
+
+Se obtiene la "tasa de alertas por semana" y "recall por semana". El umbral es `0.75*0.0758=0.0569`. La tasa dio alerrta la semana del 16 con 0.0503 y la siguiente semana 0.0456; las 2 últimas con umbrales bajos. La tasa no alcanza porque mide los pagos que se mandan a revisión, no los que el sistema cataloga como fraude. Baja con menos intento de fraude.
+
+**Respuesta 3: ¿Por qué el reporte no muestra el recall de la semana del 23 de noviembre, si ya hay fraudes confirmados de esa semana?**
+
+Es porque `recall_por_semana` entra si `su dominga + 12 días <= hoy`, el domingo de la semana del 23 es el 29, y según la regla nos da que debe ser 20 de diciembre, que es posterior al 14 de diciembre. Un fraude puede tardar hasta 21 días en confirmarse.
+
+**Si terminas antes: Cambia `HOY` a `"2026-11-30"` y vuelve a correr. ¿Qué semanas tienen recall? ¿Desde qué día el reporte puede mostrar la caída del recall de la semana del 16?**
+
+Suelta:
+```
+5874 pagos evaluados del 2026-11-02 al 2026-11-29
+
+Latencia p95 por dia (ms), los cinco dias mas lentos:
+dia
+2026-11-10    78.2
+2026-11-15     6.5
+2026-11-28     6.3
+2026-11-09     6.3
+2026-11-07     6.3
+
+Tasa de alertas por semana:
+semana
+2026-11-02    0.0706
+2026-11-09    0.0685
+2026-11-16    0.0503
+2026-11-23    0.0456
+
+Recall por semana madura, al 2026-11-30:
+            fraudes  detectados  recall
+semana                                 
+2026-11-02       73          56   0.767
+
+Alertas:
+- Sistema: 2026-11-10 tuvo latencia p95 de 78.233ms
+- Modelo: 2026-11-16 manda a revision 0.05 de los pagos
+- Modelo: 2026-11-23 manda a revision 0.046 de los pagos
+```
+
+Ahora la tabla "Recall por semana madura" muestra únicamente la primera semana, 73 fraudes, 56 detectados y recall de 0.767, es la única que cumple la semana madura, pues el cálculo nos da hasta el domingo 30 de noviembre.
 
 ## Ejercicio 3: el monitoreo de tu proyecto
 

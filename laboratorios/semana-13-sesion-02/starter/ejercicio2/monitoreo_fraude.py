@@ -20,6 +20,7 @@ digan OK.
 import pandas as pd
 
 HOY = "2026-12-14"
+#HOY = "2026-11-30"
 DEMORA_MAXIMA = 21          # dias que puede tardar en confirmarse un fraude
 TASA_REFERENCIA = 0.0758    # pagos enviados a revision en la prueba, con el umbral 0.10
 RECALL_REFERENCIA = 0.661   # recall en la prueba, con el umbral 0.10
@@ -39,21 +40,22 @@ def latencia_p95(predicciones):
     """La latencia p95 de cada dia, en milisegundos: una Series indexada por dia."""
     # TODO 1: agrupa por "dia" y calcula el cuantil 0.95 de "latencia_ms"
     # (.quantile(0.95)).
-    return pd.Series(dtype=float)
+    return predicciones.groupby("dia")["latencia_ms"].quantile(0.95)
 
 
 def tasa_de_alertas(predicciones):
     """La fraccion de pagos enviados a revision en cada semana: una Series
     indexada por semana."""
     # TODO 2: agrupa por "semana" y promedia la columna "revisar" (vale 1 o 0).
-    return pd.Series(dtype=float)
+    return predicciones.groupby("semana")["revisar"].mean()
 
 
 def fraudes_confirmados(contracargos, hoy):
     """Los id_pago de los fraudes confirmados hasta hoy (incluido), como set."""
     # TODO 3: filtra los contracargos con fecha_confirmacion menor o igual a
     # hoy (las fechas son texto "AAAA-MM-DD", y se comparan bien como texto).
-    return set()
+    confirmados = contracargos[contracargos["fecha_confirmacion"] <= hoy]
+    return set(confirmados["id_pago"])
 
 
 def recall_por_semana(predicciones, contracargos, hoy):
@@ -64,7 +66,18 @@ def recall_por_semana(predicciones, contracargos, hoy):
     # Marca como fraude los pagos que estan en fraudes_confirmados(...), deja
     # solo las semanas maduras, y por semana cuenta los fraudes, los fraudes
     # con revisar == 1, y su cociente.
-    return pd.DataFrame(columns=["fraudes", "detectados", "recall"])
+    pagos = predicciones.copy()
+    pagos["fraude"] = pagos["id_pago"].isin(fraudes_confirmados(contracargos, hoy)).astype(int)
+    pagos["detectado"] = ((pagos["fraude"]==1) & (pagos["revisar"]==1)).astype(int)
+
+    # semanas maduras
+    lunes = pd.to_datetime(pagos["semana"])
+    madura = lunes + pd.Timedelta(days=6 + DEMORA_MAXIMA) <= pd.Timestamp(hoy)
+
+    tabla = pagos[madura].groupby("semana").agg(fraudes=("fraude", "sum"), detectados=("detectado", "sum"))
+    tabla["recall"] = (tabla["detectados"] / tabla["fraudes"]).round(3)
+
+    return tabla
 
 
 def alertas(predicciones, contracargos, hoy):
@@ -78,6 +91,18 @@ def alertas(predicciones, contracargos, hoy):
     # - "modelo: la semana del <semana> detecto <x> de los fraudes", por cada
     #   semana madura con recall menor que el 75% de RECALL_REFERENCIA.
     # Usa las funciones de arriba, y redondea x a 3 decimales (1 en la latencia).
+    for dia, p95 in latencia_p95(predicciones).items():
+        if p95 > LATENCIA_MAXIMA_MS:
+            mensajes.append(f"Sistema: {dia} tuvo latencia p95 de {round(p95, 3)}ms")
+
+    for semana, tasa in tasa_de_alertas(predicciones).items():
+        if tasa < 0.75 * TASA_REFERENCIA:
+            mensajes.append(f"Modelo: {semana} manda a revision {round(tasa, 3)} de los pagos")
+
+    for semana, fila in recall_por_semana(predicciones, contracargos, hoy).iterrows():
+        if fila["recall"] < 0.75 * RECALL_REFERENCIA:
+            mensajes.append(f"Modelo: {semana} detecto {round(fila['recall'], 3)} de los fraudes")
+
     return mensajes
 
 
