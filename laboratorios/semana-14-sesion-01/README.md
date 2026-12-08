@@ -16,11 +16,12 @@ A partir de la lectura previa:
 
 **Según el artículo, ¿qué es la deriva de datos y qué es la deriva conceptual? Da un ejemplo de cada una.**
 
-_(tu respuesta)_
+- **Deriva de datos:** Cambios en los datos de entrada que alimentan al modelo. **Ej:** Un modelo entrenado con datos de ventas navideña se ocupa en otras épocas del año, cada época tiene distintos patrones de comptra, distintos descuentos y distintos productos populares.
+- **Deriva conceptual:** Cambios en las relaciones entre las características de entrada y las variables objetivo que el modelo intenta predecir. **Ej:** Un modelo entrtenado para predecir el abandono de los clientes con datos históricos ve alreada la relación entre variables y el abandono tras realizar una campaña de marketing que cambia el comportamiento de los clientes.
 
 **¿Por qué el artículo dice que hay que monitorear las dos, y no solo el desempeño del modelo?**
 
-_(tu respuesta)_
+Permite detectar y corregir el problema a tiempo antes que sucedan errores. De igual forma, podemos prevenir riesgos en caso de querer introducir nuevos datos y mantener los objetivos y métricas que pida el negocio.
 
 ## Pregunta de apertura
 
@@ -30,33 +31,47 @@ _(tu respuesta)_
 
 ## Ejercicio 1: ¿deriva de datos o deriva conceptual?
 
-Carpeta: [`starter/ejercicio1/`](./starter/ejercicio1/). [`ejercicio1_deriva.ipynb`](./starter/ejercicio1/ejercicio1_deriva.ipynb) entrena la versión 1 del modelo de la tarifa y simula semanas de 300 viajes: semanas normales, semanas de feriado con más viajes al aeropuerto (deriva de datos) y semanas con un aumento de la tarifa por taxímetro (deriva conceptual). Para cada una mide el PSI de dos features contra los viajes de entrenamiento y el MAE del modelo. Los 4 `TODO`: la fórmula del PSI, medir 200 semanas normales, y las dos derivas simuladas.
+**Carpeta:** [`starter/ejercicio1/`](./starter/ejercicio1/). [`ejercicio1_deriva.ipynb`](./starter/ejercicio1/ejercicio1_deriva.ipynb) entrena la versión 1 del modelo de la tarifa y simula semanas de 300 viajes: semanas normales, semanas de feriado con más viajes al aeropuerto (deriva de datos) y semanas con un aumento de la tarifa por taxímetro (deriva conceptual). Para cada una mide el PSI de dos features contra los viajes de entrenamiento y el MAE del modelo. Los 4 `TODO`: la fórmula del PSI, medir 200 semanas normales, y las dos derivas simuladas.
 
 Corre todas las celdas antes de tocar nada (**Run All**).
 
-**Respuesta 1 (TODO 1 y 2):** antes de medir las semanas normales, ¿qué PSI esperas para una semana en la que nada cambió? Después de medirlas: ¿cuál fue el máximo en 200 semanas?
+**Respuesta 1 (TODO 1 y 2): Antes de medir las semanas normales, ¿qué PSI esperas para una semana en la que nada cambió? Después de medirlas: ¿cuál fue el máximo en 200 semanas?**
 
-_(tu respuesta)_
+Un PSI bajo, tomar viajes al azar nunca reparte igual que los de entrenamiento. Pero se obtuvieron resultados distintos.
+| **Metrica** | **PSI distancia** | **PSI zona** | **MAE** |
+|-------------|-------------------|--------------|---------|
+| mean        | 0                 | 0            | 1.2691  |
+| 95%         | 0                 | 0            | 1.2691  |
+| max         | 0                 | 0            | 1.2691  |
 
-**Respuesta 2 (TODO 3 y 4):** antes de correr, ¿qué esperas que pase con el PSI y con el MAE en la semana de feriado? ¿Y en la semana del aumento?
+Luego de completarlos tenemos un PSI de 0.0174 y MAE 1.1695. Los 200 viajes:
 
-_(tu respuesta)_
+| **Metrica** | **PSI distancia** | **PSI zona** | **MAE** |
+|-------------|-------------------|--------------|---------|
+| mean        | 0.0497            | 0.0354       | 1.1639  |
+| 95%         | 0.0923            | 0.0795       | 1.2672  |
+| max         | 0.1214            | 0.1091       | 1.3164  |
 
-**Respuesta 3 (Paso 4):** en la semana de feriado con peso 8, el PSI es más de diez veces el de una semana normal. ¿Empeoró el modelo? ¿Por qué?
 
-_(tu respuesta)_
+**Respuesta 2 (TODO 3 y 4): Antes de correr, ¿qué esperas que pase con el PSI y con el MAE en la semana de feriado? ¿Y en la semana del aumento?**
 
-**Respuesta 4 (Paso 5):** ¿qué umbral de PSI elegirías para la alerta, y con qué dos números de la tabla lo justificas?
+El PSI sube y el MAE se mantiene, esto porque los viajes al aeropuerto ya entraban en entrenamiento. En la semana del aumento el PSI no deberia cambiar mucho por ser los mismo viajes, pero el MAE si debería subir al estimar tarifas viejas.
 
-_(tu respuesta)_
+**Respuesta 3 (Paso 4): En la semana de feriado con peso 8, el PSI es más de diez veces el de una semana normal. ¿Empeoró el modelo? ¿Por qué?**
+
+El modelo no empeoro, pues su MAE es 0.944, menos que una semana normal. Cambia los viajes que llegan, pero no la relación entre viaje y su tarifa. Además hay viajes con tarifa fija, el modelo predice casi sin error.
+
+**Respuesta 4 (Paso 5): ¿Qué umbral de PSI elegirías para la alerta, y con qué dos números de la tabla lo justificas?**
+
+El umbral de 0.15, tengo 0 falsas alarmaes y una detección de 97.5% en feriado.
 
 **Lo que mostró la simulación:**
 
-| Escenario | PSI de distancia | PSI de zona | MAE |
+| **Escenario** | **PSI de distancia** | **PSI de zona** | **MAE** |
 |---|---|---|---|
-| Semanas normales (máximo de 200) | _(…)_ | _(…)_ | _(…)_ |
-| Feriado, aeropuerto ×4 | _(…)_ | _(…)_ | _(…)_ |
-| Aumento de 20% | _(…)_ | _(…)_ | _(…)_ |
+| Semanas normales (máximo de 200) | 0.0497 | 0.0354 | 1.1639 |
+| Feriado, aeropuerto ×4 | 0.2211 | 0.1965 | 1.0441 |
+| Aumento de 20% | 0.0767 | 0.0615 | 4.1638 |
 
 ## Durante el ConcepTest
 
@@ -74,7 +89,7 @@ _(tu respuesta)_
 
 ## Ejercicio 2: la alerta, en el servicio
 
-Solo o en pareja. Carpeta: [`starter/ejercicio2/`](./starter/ejercicio2/). El servicio de la tarifa de la sesión pasada tiene ahora una ruta `/deriva`. [`deriva.py`](./starter/ejercicio2/deriva.py) trae `MonitorDeDeriva`: guarda los últimos 300 viajes que recibió el servicio y calcula el PSI de `distancia_km` y de `zona_origen` contra la referencia que guarda `entrenar.py` (`referencia_deriva.json`), con el umbral de 0.15. Los pasos 1 a 3 tienen `TODO` (las proporciones numéricas, las categóricas y el PSI); los pasos 4 (guardar solo los últimos viajes) y 5 (el estado, con la alerta) solo tienen un comentario. Resuelve y corre `python comprobar.py` hasta que los cinco pasos digan `OK`. Después:
+**Solo o en pareja. Carpeta:** [`starter/ejercicio2/`](./starter/ejercicio2/). El servicio de la tarifa de la sesión pasada tiene ahora una ruta `/deriva`. [`deriva.py`](./starter/ejercicio2/deriva.py) trae `MonitorDeDeriva`: guarda los últimos 300 viajes que recibió el servicio y calcula el PSI de `distancia_km` y de `zona_origen` contra la referencia que guarda `entrenar.py` (`referencia_deriva.json`), con el umbral de 0.15. Los pasos 1 a 3 tienen `TODO` (las proporciones numéricas, las categóricas y el PSI); los pasos 4 (guardar solo los últimos viajes) y 5 (el estado, con la alerta) solo tienen un comentario. Resuelve y corre `python comprobar.py` hasta que los cinco pasos digan `OK`. **Después:**
 
 ```
 python entrenar.py
@@ -83,21 +98,46 @@ python simular_semanas.py
 
 [`simular_semanas.py`](./starter/ejercicio2/simular_semanas.py) manda al servicio una semana normal, una de feriado y una del aumento, y muestra `/deriva` después de cada una (no lo modifiques).
 
-**Respuesta 1:** ¿qué dijo `/deriva` después de cada semana? ¿Alguna alerta te sorprendió, o te faltó?
+**Respuesta 1: ¿Qué dijo `/deriva` después de cada semana? ¿Alguna alerta te sorprendió, o te faltó?**
 
-_(tu respuesta)_
+Solto
+```
+Despues de la semana normal: {'viajes_en_ventana': 300, 'psi': {'distancia_km': 0.0534, 'zona_origen': 0.0546}, 'alerta': False}
+Despues de la semana feriado: {'viajes_en_ventana': 300, 'psi': {'distancia_km': 0.258, 'zona_origen': 0.2211}, 'alerta': True}
+Despues de la semana aumento: {'viajes_en_ventana': 300, 'psi': {'distancia_km': 0.0578, 'zona_origen': 0.0477}, 'alerta': False}
+```
+Sorprende que la alerta se encienda en una semana normal y no cuando el modelo falla que es la semana de aumento.
 
-**Respuesta 2:** la alerta del monitor no dijo nada en la semana del aumento, que es la que más empeora el modelo. ¿Qué alerta de la sesión pasada sí la habría visto, y por qué tarda más?
+**Respuesta 2: La alerta del monitor no dijo nada en la semana del aumento, que es la que más empeora el modelo. ¿Qué alerta de la sesión pasada sí la habría visto, y por qué tarda más?**
 
-_(tu respuesta)_
+La alerta del aumento si la habría visto, porque compara lo estimado con lo cobrado y lo último es justo lo que cambia. En este caso no se guardan tarifas cobradas, por lo que nop podemos ver el MAE con exactitud. Tarda más porque necesita la verdad, la tarifa cobrada llega cuando el viaje termina y el sistema lo anota.
 
-**Respuesta 3:** escribe la regla que usaría el equipo para decidir, con las dos alertas (la de deriva de este ejercicio y la del MAE de la sesión pasada), si lo que pasa es deriva de datos, deriva conceptual o nada. ¿Qué haría en cada caso?
+**Respuesta 3: Escribe la regla que usaría el equipo para decidir, con las dos alertas (la de deriva de este ejercicio y la del MAE de la sesión pasada), si lo que pasa es deriva de datos, deriva conceptual o nada. ¿Qué haría en cada caso?**
 
-_(tu respuesta)_
+Supongamos el umbral del PSI del ejercicio anterior y su MAE.
+- **PSI bajo y MAE normal:** Seguir con el modelo, sin cambios.
+- **PSI bajo y MAE alto:** Sucede la deriva conceptual hay que buscar que cambio y reentrenar con viajes posteriores al cambio. 
+- **PSI alto y MAE normal:** Deriva de datos, registar el cambio (donde y cuando ocurrio).
+- **PSI alto y MAE alto:** Revisar si es un error de deriva de datos, corregir la fuente y reentrenar con nuevos datos.
 
-**Si terminas antes:** el monitor mira solo dos features. Inventa una semana con deriva de datos que este monitor no vería. ¿Empeoraría el modelo?
+**Si terminas antes: El monitor mira solo dos features. Inventa una semana con deriva de datos que este monitor no vería. ¿Empeoraría el modelo?**
 
-_(tu respuesta)_
+Se creo `semana_nueva.py` que arma semanas de 300 viajes y se pasa por `MonitorDeDeriva`. 
+
+```
+Faltantes de distancia en entrenamiento: 0.008
+0% sin distancia: PSI distancia 0.052, PSI zona 0.035, alertas 0/20, MAE 1.18
+50% sin distancia: PSI distancia 0.087, PSI zona 0.035, alertas 0/20, MAE 4.69
+90% sin distancia: PSI distancia 0.652, PSI zona 0.035, alertas 19/20, MAE 7.58
+todos pagan en efectivo: PSI distancia 0.100, PSI zona 0.040, alerta False, MAE 1.20
+todos en hora pico: PSI distancia 0.135, PSI zona 0.012, alerta False, MAE 1.18
+```
+
+La app deja de mandar `distancia_km` en la mitad de los viajes (en entrenamiento falta solo en el 0.8%). El PSI de distancia queda en 0.087 y el de zona en 0.035, ambos por debajo de 0.15, y no hubo ninguna alerta en 20 semanas. El MAE pasa de 1.18 a 4.69, unas 4 veces. 
+
+**No toda deriva invisible daña al modelo.** Una semana en la que todos pagan en efectivo (PSI 0.100 / 0.040, MAE 1.20) o en la que todos viajan en hora pico (PSI 0.135 / 0.012, MAE 1.18) tampoco enciende la alerta, y el modelo no empeora: son features que pesan poco, y sus valores ya estaban en el entrenamiento.
+
+**Cómo se arregla:** vigilar también la proporción de valores faltantes de cada campo (por ejemplo, alertar si `distancia_km` falta en más del 5% de la ventana), y no solo la distribución de los valores que llegan.
 
 ## Ejercicio 3: la deriva de tu proyecto
 

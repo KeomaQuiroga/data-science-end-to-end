@@ -26,7 +26,15 @@ viajes["diferencia"] = viajes["tarifa_cobrada"] - viajes["tarifa_estimada"]
 # error), "pagan_20_mas" (fraccion de viajes en que la tarifa cobrada
 # supera en mas de 20% a la estimada) y "diferencia" (promedio de
 # diferencia, en dolares). Redondea a 3 decimales.
-resumen = pd.DataFrame(columns=["viajes", "mae", "pagan_20_mas", "diferencia"])
+viajes["paga_20_mas"] = viajes["tarifa_cobrada"] > 1.2 * viajes["tarifa_estimada"]
+
+resumen = viajes.groupby("semana").agg(
+    viajes=("error", "size"),
+    mae=("error", "mean"),
+    pagan_20_mas=("paga_20_mas", "mean"),
+    diferencia=("diferencia", "mean")
+).round(3)
+
 print(resumen.to_string())
 
 # El grafico tecnico: el MAE por semana, separado por tipo de tarifa, con
@@ -37,6 +45,16 @@ figura, eje = plt.subplots(figsize=(7, 4))
 # TODO 2: barras agrupadas con por_tipo.plot(kind="bar", ax=eje), una linea
 # horizontal en MAE_PRUEBA (eje.axhline, punteada, con label), la
 # leyenda, y titulo y ejes que digan que se mide y en que unidad.
+por_tipo.plot(kind="bar", ax=eje, color=["red", "blue"])
+
+eje.axhline(MAE_PRUEBA, linestyle="--", color="gray", label=f"MAE en prueba {MAE_PRUEBA}")
+eje.legend()
+
+eje.set_title("MAE semanal por tipo tarifa")
+eje.set_xlabel("Semana (Lunes)")
+eje.set_ylabel("Error absoluto medio (dólares)")
+eje.tick_params(axis="x", rotation=0)
+
 figura.tight_layout()
 figura.savefig("grafico_tecnico.png", dpi=150)
 
@@ -46,6 +64,19 @@ figura, eje = plt.subplots(figsize=(7, 4))
 # de 20% sobre lo estimado (resumen["pagan_20_mas"] * 100), las dos
 # ultimas semanas de otro color, el valor encima de cada barra, y un
 # titulo que diga la conclusion, no la metrica.
+porcentaje = resumen["pagan_20_mas"] * 100
+colores = ["gray"] * (len(porcentaje)-2) + ["green"] * 2
+barras = eje.bar(porcentaje.index, porcentaje.values, color=colores)
+
+for barra, valor in zip(barras, porcentaje.values):
+    eje.text(barra.get_x() + barra.get_width()/2, valor+0.5, f"{valor:.0f}%", ha="center", va="bottom")
+
+eje.set_title("Desde el 16 de noviembre los pasajeros pagan 20% más de lo estimado")
+eje.set_xlabel("Semana (Lunes)")
+eje.set_ylabel("Porcentaje de viajes")
+eje.set_ylim(0, porcentaje.max()*1.2)
+eje.spines[["top", "right"]].set_visible(False)
+
 figura.tight_layout()
 figura.savefig("grafico_ejecutivo.png", dpi=150)
 print("Graficos guardados: grafico_tecnico.png y grafico_ejecutivo.png")
