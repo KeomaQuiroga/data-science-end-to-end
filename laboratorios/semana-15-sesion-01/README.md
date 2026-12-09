@@ -12,41 +12,44 @@ Nada nuevo que instalar. Los dos ejercicios usan los datos de noviembre de la Se
 
 ## Antes de empezar
 
-A partir de la lectura previa:
+**A partir de la lectura previa:**
 
 **¿En qué fases divide el artículo la vida de un modelo? ¿Qué dice sobre cuándo hay que retirarlo y qué hay que hacer al retirarlo?**
 
-_(tu respuesta)_
+- **Desarrollo y entrenamiento:** Diseño, recolección y procesamiento de datos. Por parte del modelo es la selección y primeras pruebas.
+- **Evaluación y pruebas:** Benchmarkings de rendimientos y pruebas de explicabilidad.
+- **Mantenimiento:** Detectar drift (de datos o conceptual), reentrenar en caso de que alguna métrica baje drásticamente.
+- **Retiro:** Salida del modelo cuando ya no rinde lo suficiente.
 
 **El artículo dice que un modelo se retira cuando queda obsoleto o deja de cumplir una norma. ¿Alcanza eso para decidir, un lunes cualquiera, si el modelo de tu proyecto se apaga?**
 
-_(tu respuesta)_
+Un modelo se debe retirar cuando deja de cumplir con los requisitos ya sea de métricos u objetivos de negocio. Se debe documentar los motivas y confirmar su retiro y/o reemplazo. No basta un lunes cualquiera decir "El modelo está obsoleto, apaguenlo", se necesitan datos reales que demuestre el bajo rendimiento del modelo. Adicionalmente se necesita un reemplazo.
 
 ## Pregunta de apertura
 
-La sesión pasada te pregunté bajo qué condición apagarías el modelo de tu proyecto, y quién tendría que enterarse. Escribe tu respuesta de entonces, o la de hoy si cambió.
+**La sesión pasada te pregunté bajo qué condición apagarías el modelo de tu proyecto, y quién tendría que enterarse. Escribe tu respuesta de entonces, o la de hoy si cambió.**
 
-_(tu respuesta)_
+Se apagaría si ya no cumple con las métricas u objetivos de negocio, y su uso es más perjudicial que no tenerlo. Es necesario que se enteren las personas que utilizan el modelo y los gerentes.
 
 ## Ejercicio 1: el criterio de la tarifa, en código
 
-Carpeta: [`starter/ejercicio1/`](./starter/ejercicio1/). [`tarifas_noviembre.csv`](./starter/ejercicio1/tarifas_noviembre.csv) son los mismos 1156 viajes de la sesión pasada. [`criterio_retirada.py`](./starter/ejercicio1/criterio_retirada.py) aplica, semana por semana, un criterio escrito en las constantes del principio: cuándo se reentrena el modelo, cuándo se apaga y qué zonas hay que revisar. Los 4 `TODO`: el ajuste, el retiro, las zonas y la decisión.
+**Carpeta:** [`starter/ejercicio1/`](./starter/ejercicio1/). [`tarifas_noviembre.csv`](./starter/ejercicio1/tarifas_noviembre.csv) son los mismos 1156 viajes de la sesión pasada. [`criterio_retirada.py`](./starter/ejercicio1/criterio_retirada.py) aplica, semana por semana, un criterio escrito en las constantes del principio: cuándo se reentrena el modelo, cuándo se apaga y qué zonas hay que revisar. Los 4 `TODO`: el ajuste, el retiro, las zonas y la decisión.
 
 ```
 python criterio_retirada.py
 ```
 
-**Respuesta 1 (TODO 1 y 2):** el 47% de los pasajeros pagó más de 20% sobre lo estimado en la semana del 16 de noviembre. ¿Apagarías el modelo esa misma semana, o esperarías a la siguiente? ¿Qué pierdes en cada caso?
+**Respuesta 1 (TODO 1 y 2): El 47% de los pasajeros pagó más de 20% sobre lo estimado en la semana del 16 de noviembre. ¿Apagarías el modelo esa misma semana, o esperarías a la siguiente? ¿Qué pierdes en cada caso?**
 
-_(tu respuesta)_
+Si apago el modelo decido solo con los datos de una semana. Si espero acepto que el modelo tiene un problema y los clientes continuarían pagando demás.
 
-**Respuesta 2 (TODO 3):** antes del aumento del 16 de noviembre, el modelo parecía funcionar: solo 4.4% de los pasajeros pagaba más de 20% sobre lo estimado. ¿Crees que eso vale igual para todas las zonas de origen? ¿Cuál esperas que esté peor, y por qué?
+**Respuesta 2 (TODO 3): Antes del aumento del 16 de noviembre, el modelo parecía funcionar: solo 4.4% de los pasajeros pagaba más de 20% sobre lo estimado. ¿Crees que eso vale igual para todas las zonas de origen? ¿Cuál esperas que esté peor, y por qué?**
 
-_(tu respuesta)_
+Se espera que no valga igual para todos, ese promedio puede esconder una zona que funcione mal o una zona que funcione demasiado bien. En este caso vemos que con viajes de origen en Harlem pagan un 10% más, son pocos viajes.
 
-**Respuesta 3 (TODO 4):** la tabla final dice `ajustar` en la semana del 16 y `retirar` en la del 23. ¿Qué tiene que pasar el día que el script dice `retirar`? ¿Qué ve el pasajero en la app a partir de ese momento?
+**Respuesta 3 (TODO 4): La tabla final dice `ajustar` en la semana del 16 y `retirar` en la del 23. ¿Qué tiene que pasar el día que el script dice `retirar`? ¿Qué ve el pasajero en la app a partir de ese momento?**
 
-_(tu respuesta)_
+Para que el script diga `retirar` ese día el servicio deja de responder. Se debe avisar a operaciones y a quien atiende a los pasajeros, además de registar qué versión se apagó, cuándo y por qué. En ese momento el pasajero ya no vería una tarifa estimada por el modelo, el reemeplazo sería un valor indicado por el taxímetro, exceptuando si es un viaje de tarifa fija.
 
 ## Durante el ConcepTest
 
@@ -64,23 +67,25 @@ _(tu respuesta)_
 
 ## Ejercicio 2: el criterio del fraude
 
-Solo o en pareja. Carpeta: [`starter/ejercicio2/`](./starter/ejercicio2/). Los pagos de noviembre de la Semana 13, con un archivo nuevo, [`tarjetas.csv`](./starter/ejercicio2/tarjetas.csv), que dice si cada tarjeta es nacional o extranjera. Hoy es 14 de diciembre. [`criterio_fraude.py`](./starter/ejercicio2/criterio_fraude.py) tiene los mismos pasos del Ejercicio 1, con el recall en vez del MAE, el costo semanal de la Semana 14 en vez de los pasajeros que pagan de más, y el origen de la tarjeta en vez de la zona. Los pasos 1 a 3 tienen `TODO`. Los pasos 4 (la decisión) y 5 (nuevo: las semanas que todavía no se pueden juzgar) solo tienen un comentario. Resuelve y corre `python comprobar.py` hasta que los cinco pasos digan `OK`; después, `python criterio_fraude.py`.
+**Solo o en pareja. Carpeta:** [`starter/ejercicio2/`](./starter/ejercicio2/). Los pagos de noviembre de la Semana 13, con un archivo nuevo, [`tarjetas.csv`](./starter/ejercicio2/tarjetas.csv), que dice si cada tarjeta es nacional o extranjera. Hoy es 14 de diciembre. [`criterio_fraude.py`](./starter/ejercicio2/criterio_fraude.py) tiene los mismos pasos del Ejercicio 1, con el recall en vez del MAE, el costo semanal de la Semana 14 en vez de los pasajeros que pagan de más, y el origen de la tarjeta en vez de la zona. Los pasos 1 a 3 tienen `TODO`. Los pasos 4 (la decisión) y 5 (nuevo: las semanas que todavía no se pueden juzgar) solo tienen un comentario. Resuelve y corre `python comprobar.py` hasta que los cinco pasos digan `OK`; después, `python criterio_fraude.py`.
 
-**Respuesta 1:** ¿qué decisión te dio la semana del 23 de noviembre? ¿Por qué el script no la juzga todavía, si su recall ya está calculado?
+**Respuesta 1: ¿qué decisión te dio la semana del 23 de noviembre? ¿Por qué el script no la juzga todavía, si su recall ya está calculado?**
 
-_(tu respuesta)_
+La semana del 23 da esperar, su `recall` de 0.394 y su `costo` de 1717 se calculan, pero no son definitivos. Como un fraude tarda hasta 21 días en ser detectado, juzgar hoy sería decidir con información incompleta.
 
-**Respuesta 2:** ¿qué origen de tarjeta te salió para revisar? Ponlo en la unidad de quien paga: de cada 100 compras legítimas de ese grupo, ¿a cuántas el sistema las manda a revisión? ¿Y en el total?
+**Respuesta 2: ¿Qué origen de tarjeta te salió para revisar? Ponlo en la unidad de quien paga: de cada 100 compras legítimas de ese grupo, ¿a cuántas el sistema las manda a revisión? ¿Y en el total?**
 
-_(tu respuesta)_
+Salió tarjeta `extrangjera`, con 244 pagos y 0.098 falsas alarmas (24 compras en revisión). En total de cada 100 compras unas 4 van a revisión.
 
-**Respuesta 3:** ese grupo aparece en las semanas en que el modelo funcionaba bien: el recall era 0.77 y 0.74. ¿Ajustar, retirar o seguir igual? ¿Quién tendría que decidirlo, y qué necesita saber?
+**Respuesta 3: Ese grupo aparece en las semanas en que el modelo funcionaba bien: el recall era 0.77 y 0.74. ¿Ajustar, retirar o seguir igual? ¿Quién tendría que decidirlo, y qué necesita saber?**
 
-_(tu respuesta)_
+Ni retirar ni seguir, ajustar solo para ese grupo. Retirar no se justifica porque cumple con el obejtivo del recall, y seguir tampoco porque la carga de los errores aún es grande. Lo tiene que decidiar el cliente y el riesgo que lleva ajustar el modelo. Se necesita saber la cantidad de fraudes, cuanto cuesta un fraude no detectado y que pasa a un cliente legítimo cuando lo mandan a revisar.
 
-**Si terminas antes:** cambia `HOY` a `"2026-12-21"` y corre de nuevo. ¿Qué cambia en la semana del 23, y por qué una semana de espera cambió la decisión?
+**Si terminas antes: Cambia `HOY` a `"2026-12-21"` y corre de nuevo. ¿Qué cambia en la semana del 23, y por qué una semana de espera cambió la decisión?**
 
-_(tu respuesta)_
+- Antes: `2026-11-23       66   0.394   1717   False     True    False   esperar`
+- Después: `2026-11-23       82   0.402   2056    True     True     True   retirar`
+Ahora hay más fraudes aunque el recall aumenta, también sube su costo por lo que se nos pide retirar al modelo.
 
 ## Ejercicio 3: el criterio de retirada de tu proyecto
 
