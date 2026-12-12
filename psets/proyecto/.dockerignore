@@ -8,3 +8,6 @@ docs/
 **/.pytest_cache/
 *.duckdb
 .gitkeep
+mlflow.db
+mlruns/
+monitoreo/

@@ -109,11 +109,13 @@ Puedes armar las dos diapositivas en lo que prefieras (Google Slides, PowerPoint
 
 **¿Qué número de tu proyecto usaste en la versión ejecutiva que no aparece en la técnica? ¿De dónde salió?**
 
-_(tu respuesta)_
+Se usa 45 400$ menos de producto de más por semana. 450 600$ FRENTE A 495 900$ A PRECIO DE VENTA, y 5900$ menos de ventas no cubiertas. La tecnica da el mismo resultado como costo relativo. Los dólares sale de la semana de prueba.
 
 **¿Qué limitación dejaste en las dos versiones, y cómo la dijiste en cada una?**
 
-_(tu respuesta)_
+El modelo aprende de ventas y no de la demanda.
+- **Tecnico:** La verdad son ventas no demanda. La deriva conceptual no se ve en el PSI.
+- **Ejecutivo:** No ve la demanda que no se vendió, si se agota un producto cree que se vende menos y pide menos. No anticipamos a un competidor nuevo, notamos días después.
 
 ## Antes de la próxima sesión
 

@@ -182,7 +182,7 @@ En `proyecto/README.md`, agrega la sección **Cómo correr el servicio**: cómo 
 
 **¿Qué datos recibe tu servicio, y cuáles de tus features calcula él mismo? ¿Cómo sabes que las calcula igual que en el entrenamiento?**
 
-_(tu respuesta)_
+Recibe lo que sabe el lote del sábado, por serie: `item_id`, `store_id`, lo que vendió los 7 días anteriores (`ventas_previas`) y, para cada uno de los 7 días a pronosticar, el precio, el tipo de evento y si es día SNAP en su estado.
 
 **Pega una petición a tu servicio corriendo en el contenedor, y su respuesta:**
 

@@ -28,4 +28,22 @@ Los datos no están en el repositorio. Para regenerarlos desde cero: [los comand
 
 ## Cómo correr el servicio
 
-[Cómo se construye y se levanta el contenedor de `servicio/`, qué versión del modelo carga desde el registro, y un ejemplo de petición con su respuesta. Se completa con el PSet 4.]
+El servicio pronostica, para cada serie (producto × tienda), las unidades de cada uno de los 7 días siguientes. Todo se corre desde `psets/proyecto/`, después de generar `data/processed/proyecto_features.csv` con `python3 modelado/features_proyecto.py`.
+
+```bash
+# 1. Registrar el modelo en el MLflow local (mlflow.db + mlruns/) y elegir la versión de producción
+python -m servicio.registrar_modelo                          # versión 1: Random Forest sin regularizar
+python -m servicio.registrar_modelo --min_samples_leaf 200   # versión 2
+python -m servicio.promover 1 "menor WAPE y menor costo en prueba"
+
+# 2. Exportar la versión con alias produccion -> servicio/modelo.joblib + servicio/modelo_version.txt
+python -m servicio.exportar_modelo
+
+# 3. Referencia de la alerta de deriva -> servicio/referencia_deriva.json
+python -m monitoreo.deriva_proyecto
+
+# 4. Construir y levantar el contenedor (lleva el modelo adentro: no necesita MLflow)
+docker build -f servicio/Dockerfile -t m5-pronostico .
+docker run --rm -p 8000:8000 m5-pronostico
+# Sin Docker: uvicorn servicio.api:app --port 8000
+```

@@ -192,11 +192,11 @@ Una tabla con cada métrica que vigilas: si es de sistema o de modelo, de dónde
 
 **¿Cuánto tarda en llegar la verdad en tu proyecto, y qué métrica te avisa mientras tanto?**
 
-_(tu respuesta)_
+Hasta una semana, el pronostico del lunes se compara con las fechas cuando llega la entrega del sábado siguiente. La métrica que avisa es el desvío frente al naive.
 
 **¿Qué falla de tu modelo no vería ninguna de tus métricas de sistema?**
 
-_(tu respuesta)_
+Que responda rápido, pero con números malos. Si la entrega del sábado llega con los últimos días de una tienda en cero, la petición es válida y `/predecir` responde con 200, el modelo pronostica de menos toda la semana para esa tienda.
 
 ## Antes de la próxima sesión
 

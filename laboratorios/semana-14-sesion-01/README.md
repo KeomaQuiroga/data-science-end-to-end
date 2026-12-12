@@ -161,11 +161,11 @@ Agrega la sección **Deriva**: la tabla de la simulación, el umbral elegido y p
 
 **En tu proyecto, ¿qué deriva de datos es la más probable, y empeoraría tu modelo? ¿Y qué deriva conceptual?**
 
-_(tu respuesta)_
+Precios y nivel de ventas por temporada. Precios puede empeorar al modelo porque es una característica esencial. La temporada casi no cambia el WAPE, pero si sube el costo quedandose corto en algunos casos. Dentro de la deriva conceptual puede existir un cambio de demanda, un competidor abre o un cambio en el programa SNAP.
 
 **Si tu alerta de deriva se enciende y tu métrica de desempeño no cambia, ¿qué haces?**
 
-_(tu respuesta)_
+Revisar antes de reentrenar, primero se busca la causa. Si es un error de datos se corrige, si necesita un cambio se anota y se mira el cambio en el WAPE. Si se queda la deriva se actualiza con semanaas recientes para que la alerta vuelva a servir, si sube el WAPE se reentrena.
 
 ## Antes de la próxima sesión
 

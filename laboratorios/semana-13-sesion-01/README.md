@@ -149,11 +149,11 @@ Agrega la sección **Versionado y registro**: cómo se llama tu modelo en el reg
 
 **¿Con qué criterio decides que una versión nueva de tu modelo pasa a producción? ¿Quién lo decide en tu proyecto, y dónde queda registrada la decisión?**
 
-_(tu respuesta)_
+Con la misma semana de prueba, la versión nueva tiene menor WAPE y costo relativo. Lo propone quien entrena y aprueba quien planifica el inventario. Queda en registro el alias que apunta a la version elegida y `promover.py` le escribe el tag con usuario, fecha y motivo.
 
 **Si tu servicio corre en un contenedor sin acceso al servidor de MLflow, ¿cómo sabe qué versión está sirviendo?**
 
-_(tu respuesta)_
+Porque la versión viaja con el modelo, `exportar_modelo.py` resuelve el alias al construir la imagen y la guarda en `modelo.joblib` y su versión (imagen lleva ambos). Mover el alias en MLflow no cambia el contenedor ya que corre hay exportar y reconstruir.
 
 ## Antes de la próxima sesión
 

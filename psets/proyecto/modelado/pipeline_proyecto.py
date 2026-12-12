@@ -1,9 +1,11 @@
 import hashlib
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 from sklearn.base import BaseEstimator, RegressorMixin
 from sklearn.compose import ColumnTransformer
+from sklearn.ensemble import RandomForestRegressor
 from sklearn.impute import SimpleImputer
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
@@ -18,37 +20,59 @@ NUMERICAS = ["SELL_PRICE", "unidades_hace_7d"]
 CATEGORICAS = ["DEPT_ID", "STORE_ID", "WEEKDAY", "EVENT_TYPE_1"]
 YA_LISTAS = ["IS_SNAP", "IS_WEEKEND", "IS_EVENT_DAY", "es_snap_comida"]
 COLUMNAS = NUMERICAS + CATEGORICAS + YA_LISTAS
+BINARIAS = ["IS_SNAP", "IS_WEEKEND", "IS_EVENT_DAY"]
 
+# metrica de negocio
+COSTO_FALTANTE = 1.0
+COSTO_SOBRANTE = 0.2
+
+def completar_columnas(datos):
+    datos = datos.copy()
+    fecha = pd.to_datetime(datos["DATE"])
+    datos["DEPT_ID"] = datos["ITEM_ID"].str.rsplit("_", n=1).str[0]     # FOODS_3_090 -> FOODS_3
+    datos["CAT_ID"] = datos["ITEM_ID"].str.split("_").str[0]        # FOODS_3_090 -> FOODS
+    datos["WEEKDAY"] = fecha.dt.day_name()
+    datos["IS_WEEKEND"] = fecha.dt.dayofweek >= 5       # sabado y domingo
+    datos["IS_EVENT_DAY"] = datos["EVENT_TYPE_1"].notna()
+    return datos
+
+def agregar_features(datos):
+    datos = datos.copy()
+    datos["DATE"] = pd.to_datetime(datos["DATE"])
+    hace7d = datos[["ITEM_ID", "STORE_ID", "DATE", OBJETIVO]].copy()
+    hace7d["DATE"] = hace7d["DATE"] + pd.Timedelta(days=7)
+    hace7d = hace7d.rename(columns={OBJETIVO: "unidades_hace_7d"})
+    datos = datos.merge(hace7d, on=["ITEM_ID", "STORE_ID", "DATE"], how="left")
+    datos["es_snap_comida"] = ((datos["IS_SNAP"].astype(bool)) & (datos["CAT_ID"] == "FOODS")).astype(int)
+    return datos
 
 def huella(ruta=ARCHIVO):
-    """SHA-256 del archivo de datos: si cambia un solo byte, cambia la huella."""
     h = hashlib.sha256()
     with open(ruta, "rb") as f:
         for bloque in iter(lambda: f.read(1 << 20), b""):
             h.update(bloque)
     return h.hexdigest()
 
-
-def cargar_datos(ruta=ARCHIVO):
-    """Lee los datos, deja las binarias como 0/1 y los ordena por fecha."""
-    datos = pd.read_csv(ruta, parse_dates=["DATE"], dtype={"EVENT_TYPE_1": str})
-
-    # binarizamos categorias
-    for col in ["IS_SNAP", "IS_WEEKEND", "IS_EVENT_DAY"]:
+# binarizar true/false
+def binarizar(datos):
+    datos = datos.copy()
+    for col in BINARIAS:
         datos[col] = datos[col].astype(int)
+    return datos
+
+# binarizar
+def cargar_datos(ruta=ARCHIVO):
+    datos = binarizar(pd.read_csv(ruta, parse_dates=["DATE"], dtype={"EVENT_TYPE_1": str}))
 
     # ordenamos por fecha para la division
     return datos.sort_values(["DATE", "STORE_ID", "ITEM_ID"]).reset_index(drop=True)
 
-
+# leer y dividir por fecha
 def cargar_y_dividir(ruta=ARCHIVO):
-    """Lee los datos y los divide por fecha: entrenamiento = dias anteriores al corte,
-    prueba = los ultimos DIAS_PRUEBA dias. Devuelve los conjuntos y la informacion de la division."""
     return dividir(cargar_datos(ruta))
 
-
+# division por fecha
 def dividir(datos):
-    """Division por fecha de unos datos ya cargados con cargar_datos()."""
     X = datos[COLUMNAS]
     y = datos[OBJETIVO]
 
@@ -73,8 +97,6 @@ def dividir(datos):
 
 
 def nueva_preparacion():
-    """El ColumnTransformer del pipeline. Se crea uno nuevo por modelo y se ajusta
-    solo con entrenamiento: asi no hay fuga hacia prueba."""
     return ColumnTransformer([
         ("numericas", Pipeline([
             ("imputar", SimpleImputer(strategy="median")),
@@ -88,12 +110,8 @@ def nueva_preparacion():
         ("ya_listas", "passthrough", YA_LISTAS),
     ])
 
-
+# baseline
 class NaiveEstacional(BaseEstimator, RegressorMixin):
-    """Linea base del dominio: "igual que hace 7 dias". No aprende nada: predice la
-    columna unidades_hace_7d. Esta aqui (y no en el notebook) para que MLflow pueda
-    guardarla y volver a cargarla como cualquier modelo de scikit-learn."""
-
     def __init__(self, columna="unidades_hace_7d"):
         self.columna = columna
 
@@ -104,8 +122,39 @@ class NaiveEstacional(BaseEstimator, RegressorMixin):
     def predict(self, X):
         return X[self.columna].fillna(0).to_numpy()
 
+# modelo final
+def nuevo_modelo(n_estimators=50, min_samples_leaf=1, max_depth=None):
+    return Pipeline([
+        ("preparacion", nueva_preparacion()),
+        ("modelo", RandomForestRegressor(n_estimators=n_estimators, max_samples=0.3,
+                                         min_samples_leaf=min_samples_leaf, max_depth=max_depth,
+                                         n_jobs=-1, random_state=42)),
+    ])
 
-# Solo corre al ejecutar "python3 pipeline_proyecto.py"; al importar desde el notebook, no.
+# suma de errores absolutos / suma de unidades reales
+def wape(real, pred):
+    real, pred = np.asarray(real, float), np.asarray(pred, float)
+    return np.abs(real - pred).sum() / real.sum()
+
+def costo_relativo(real, pred, precio):
+    real, pred = np.asarray(real, float), np.asarray(pred, float)
+    precio = np.nan_to_num(np.asarray(precio, float))
+    faltante = np.clip(real - pred, 0, None)
+    sobrante = np.clip(pred - real, 0, None)
+    costo = (precio * (COSTO_FALTANTE * faltante + COSTO_SOBRANTE * sobrante)).sum()
+    return costo / (precio * real).sum()
+
+
+def sesgo(real, pred):
+    """(pronosticado - real) / real: negativo = el modelo se queda corto."""
+    real, pred = np.asarray(real, float), np.asarray(pred, float)
+    return (pred.sum() - real.sum()) / real.sum()
+
+
+def metricas(real, pred, precio):
+    return {"wape": wape(real, pred), "costo_relativo": costo_relativo(real, pred, precio),
+            "sesgo": sesgo(real, pred)}
+
 if __name__ == "__main__":
     X_ent, X_prueba, y_ent, y_prueba, division = cargar_y_dividir()
     print(f"Entrenamiento: {division['entrenamiento_desde']} a {division['entrenamiento_hasta']}")

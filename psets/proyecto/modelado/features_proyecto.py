@@ -2,6 +2,8 @@ import pandas as pd
 from pathlib import Path
 from urllib.request import urlretrieve
 
+from pipeline_proyecto import agregar_features
+
 PROYECTO = Path(__file__).resolve().parent.parent
 ARCHIVO = PROYECTO / "data" / "raw" / "obt_sales.csv.gz"
 SALIDA = PROYECTO / "data" / "processed" / "proyecto_features.csv"
@@ -11,7 +13,9 @@ ARCHIVO.parent.mkdir(parents=True, exist_ok=True)
 SALIDA.parent.mkdir(parents=True, exist_ok=True)
 if not ARCHIVO.exists():
     print("Descargando datos (~490 MB), solo la primera vez...")
-    urlretrieve(URL, ARCHIVO)
+    parcial = ARCHIVO.with_name(ARCHIVO.name + ".part")
+    urlretrieve(URL, parcial)
+    parcial.rename(ARCHIVO)
 print("Datos descargados")
 
 DIA_FINAL = 1941        # ultimo dia con ventas en M5 (2016-05-22)
@@ -33,15 +37,8 @@ print(f"Filas leidas: {len(datos):,}")
 
 OBJETIVO = "UNITS"
 
-# unidades vendidas por la misma serie (item x tienda) hace 7 dias.
-datos["DATE"] = pd.to_datetime(datos["DATE"])
-hace7d = datos[["ITEM_ID", "STORE_ID", "DATE", OBJETIVO]].copy()
-hace7d["DATE"] = hace7d["DATE"] + pd.Timedelta(days=7)
-hace7d = hace7d.rename(columns={OBJETIVO: "unidades_hace_7d"})
-datos = datos.merge(hace7d, on=["ITEM_ID", "STORE_ID", "DATE"], how="left")
-
-# dia SNAP y producto de comida.
-datos["es_snap_comida"] = ((datos["IS_SNAP"] == 1) & (datos["CAT_ID"] == "FOODS")).astype(int)
+# las 2 features (unidades_hace_7d y es_snap_comida), con la misma funcion que usa el servicio.
+datos = agregar_features(datos)
 
 # se quitan los 7 dias de calentamiento: solo servian para calcular el lag.
 datos = datos[datos["D_NUM"] >= DIA_INICIO + 7]

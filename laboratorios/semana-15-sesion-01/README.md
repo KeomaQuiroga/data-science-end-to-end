@@ -102,11 +102,11 @@ Usa tu proyecto en [`psets/proyecto/`](../../psets/README.md). Esta vez no hay p
 
 **¿Qué condición de tu criterio se hubiera cumplido ya, con los datos de tu monitoreo de las Semanas 13 y 14?**
 
-_(tu respuesta)_
+Ninguna, en la semana servida el modelo gano naive los 7 días y en los 3 estados. La condición de `FOODS` en días `SNAP` no se pudo evaluar, la semana de prueba no tuvo ese tipo de días.
 
 **¿En qué grupo de tus datos el error del modelo perjudica más, y por qué ese y no otro?**
 
-_(tu respuesta)_
+En `FOODS` en los días `SNAP`, no es el error más grande sino donde cae sobre otra persona, ese día llegan cupones alimenticios y la demanda de comida sube. SI el modelo pide de mneos lo que falta es comida.
 
 ## Antes de la próxima sesión
 

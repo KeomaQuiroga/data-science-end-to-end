@@ -55,7 +55,12 @@ mlartifacts/
 # Material reemplazado (no se sube)
 _to_delete/
 
-# Registros del servicio y del monitoreo (Semana 13): se regeneran al correr
+# Registros
 predicciones.jsonl
 cobros.csv
 modelo_version.txt
+
+# Proyecto: MLflow
+psets/proyecto/mlflow.db
+!psets/proyecto/monitoreo/desempeno.csv
+!psets/proyecto/monitoreo/deriva_simulacion.csv
